@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_VERSION = 18;
+const APP_VERSION = 20;
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -36,6 +36,7 @@ function sunset(ds, lat, lng) {
 }
 
 const I = {
+  listic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
   film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/></svg>',
   cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/></svg>',
   food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8a2 2 0 0 0 2 2v8M10 3v8a2 2 0 0 1-2 2M8 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg>',
@@ -508,7 +509,7 @@ async function loadAll() {
     const bad = [d, c, p, i, pe].find(r => r.error);
     if (bad) throw bad.error;
     const rows = d.data.map(r => ({ ...(r.data || {}), id: r.id, createdBy: r.created_by }));
-    S.dates = rows.filter(x => !x.kind || x.kind === "date"); S.events = rows.filter(x => x.kind === "event"); S.surprises = rows.filter(x => x.kind === "surprise");
+    S.dates = rows.filter(x => !x.kind || x.kind === "date"); S.events = rows.filter(x => x.kind === "event"); S.surprises = rows.filter(x => x.kind === "surprise"); S.lists = rows.filter(x => x.kind === "list"); S.litems = rows.filter(x => x.kind === "litem");
     S.comments = c.data.map(r => ({ id: r.id, dateId: r.date_id, by: r.author, text: r.body, at: Date.parse(r.created_at) }));
     S.photos = p.data.map(r => ({ id: r.id, dateId: r.date_id, path: r.path, by: r.author, at: Date.parse(r.created_at) }));
     S.ideas = i.data.map(r => ({ id: r.id, text: r.body, tag: r.tag, done: r.done, by: r.author, at: Date.parse(r.created_at), approvedBy: r.approved_by || null, approved: !!r.approved_at, dateId: r.date_id || null }));
@@ -543,6 +544,9 @@ function otherPerson() { return Object.keys(S.people).find(i => i !== S.me) || n
 function readRoute() {
   const h = location.hash.slice(1);
   if (h === "ideen") return { name: "ideas" };
+  if (h === "sudoku") return { name: "sudoku" };
+  if (h === "listen") return { name: "lists" };
+  if (h.startsWith("liste-")) return { name: "list", id: h.slice(6) };
   if (h === "erinnerungen") return { name: "memories" };
   if (h === "karte") return { name: "map" };
   if (h === "rueckblick") return { name: "recap" };
@@ -573,7 +577,7 @@ function render(force) {
   S.theme = applyTheme(v === "home");
   const rk = v + "|" + (S.route.id || "");
   app.classList.toggle("noanim", S.lastRk === rk); S.lastRk = rk;
-  app.innerHTML = header() + (v === "date" ? viewDate() : v === "edit" ? viewEdit() : v === "ideas" ? viewIdeas() : v === "memories" ? viewMemories() : v === "map" ? viewMap() : v === "recap" ? viewRecap() : v === "ratings" ? viewRatings() : v === "questions" ? viewQuestions() : v === "settings" ? viewSettings() : v === "calendar" ? viewCalendar() : v === "event" ? viewEvent() : v === "eventedit" ? viewEventEdit() : viewHome());
+  app.innerHTML = header() + (v === "date" ? viewDate() : v === "edit" ? viewEdit() : v === "sudoku" ? viewSudoku() : v === "ideas" ? viewIdeas() : v === "lists" ? viewLists() : v === "list" ? viewList() : v === "memories" ? viewMemories() : v === "map" ? viewMap() : v === "recap" ? viewRecap() : v === "ratings" ? viewRatings() : v === "questions" ? viewQuestions() : v === "settings" ? viewSettings() : v === "calendar" ? viewCalendar() : v === "event" ? viewEvent() : v === "eventedit" ? viewEventEdit() : viewHome());
   Object.entries(keep).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
   renderTabs(); renderSetup();
@@ -596,7 +600,7 @@ function viewGate() {
 function header() {
   const meName = S.me && S.people[S.me] ? esc(S.people[S.me].name) : "";
   const warn = S.slow ? '<div class="banner">Die Daten laden gerade nicht. Prüfe deine Internetverbindung. Was du siehst, ist eventuell nicht aktuell.</div>' : "";
-  return warn + `<header class="topbar"><div class="brand"><span class="mono" aria-hidden="true">A<small>+</small>N</span><h1>${S.route.name === "ideas" ? "Ideen" : ["memories", "map", "recap", "ratings"].includes(S.route.name) ? "Erinnerungen" : S.route.name === "questions" ? "Fragen" : S.route.name === "settings" ? "Einstellungen" : ["calendar", "event", "eventedit"].includes(S.route.name) ? "Kalender" : "Unsere Dates"}</h1></div>
+  return warn + `<header class="topbar"><div class="brand"><span class="mono" aria-hidden="true">A<small>+</small>N</span><h1>${["ideas", "lists", "list"].includes(S.route.name) ? "Ideen" : ["memories", "map", "recap", "ratings"].includes(S.route.name) ? "Erinnerungen" : S.route.name === "sudoku" ? "Sudoku" : S.route.name === "questions" ? "Fragen" : S.route.name === "settings" ? "Einstellungen" : ["calendar", "event", "eventedit"].includes(S.route.name) ? "Kalender" : "Unsere Dates"}</h1></div>
     <div class="who">${meName ? `Hallo ${meName}<br>` : ""}<a class="setlink" href="#einstellungen">Einstellungen</a></div></header>`;
 }
 function renderTabs() {
@@ -609,7 +613,7 @@ function renderTabs() {
     <a href="#" class="${v === "home" || (v === "date" && !pastDate) || ["calendar", "event", "eventedit"].includes(v) ? "on" : ""}">${I.heart}Dates</a>
     <a href="#erinnerungen" class="${["memories", "map", "recap", "ratings"].includes(v) || pastDate ? "on" : ""}">${I.photo}Erinnerungen</a>
     <a href="#neu" class="plus ${v === "edit" ? "on" : ""}"><span class="p">${I.plus}</span>Neues Date</a>
-    <a href="#ideen" class="${v === "ideas" ? "on" : ""}">${I.bulb}Ideen</a></nav>`;
+    <a href="#ideen" class="${["ideas", "lists", "list"].includes(v) ? "on" : ""}">${I.bulb}Ideen</a></nav>`;
 }
 
 /* ---------- home ---------- */
@@ -644,7 +648,7 @@ function viewHome() {
   } else {
     h += `<div class="empty"><p>Gerade ist kein Date geplant.</p><a class="btn primary" href="#neu">${I.plus} Date planen</a></div>`;
   }
-  h += qdayBox() + upcomingBox();
+  h += qdayBox() + upcomingBox() + sdkTile();
   if (up.length > 1) h += `<section class="section"><h2>Geplant</h2><div class="list">${up.slice(1).map(d => itemCard(d)).join("")}</div></section>`;
   return h;
 }
@@ -1150,7 +1154,7 @@ function viewIdeas() {
   const rowPlanned = i => { const d = S.dates.find(x => x.id === i.dateId); return `<a class="idea" href="#d-${esc(i.dateId)}"><span class="idot planned"></span><div><div class="tx">${esc(i.text)}</div><div class="tg">Geplant für ${esc(d ? fmtShort(d.date) : "")}</div></div><span class="ctag" style="color:var(--accent)">Ansehen</span></a>`; };
   const rowDone = i => `<div class="idea done">${i.done ? `<input type="checkbox" id="ck-${esc(i.id)}" data-act="toggleidea" data-id="${esc(i.id)}" checked aria-label="Wieder öffnen">` : '<span class="idot planned"></span>'}<div><div class="tx">${esc(i.text)}</div><div class="tg">${meta(i)}</div></div>${del(i)}</div>`;
   const open = by("open").sort(newest), prop = by("proposed").sort(newest), planned = by("planned").sort(newest), done = by("done").sort(newest);
-  return `<p class="muted" style="margin-top:0">Neue Ideen landen erst bei „Neue Ideen“. Sobald die andere Person auf „Wär ich dabei!“ tippt, sind sie offen zum Planen, und wer Lust hat, macht daraus ein Date.</p>
+  return ideaSeg("ideas") + `<p class="muted" style="margin-top:0">Neue Ideen landen erst bei „Neue Ideen“. Sobald die andere Person auf „Wär ich dabei!“ tippt, sind sie offen zum Planen, und wer Lust hat, macht daraus ein Date.</p>
    <form id="ideaform" class="panel" style="margin-top:0;display:grid;gap:10px">
      <label class="f" for="idea-text">Neue Idee <input id="idea-text" class="in" placeholder="z. B. Eislaufen gehen" maxlength="200"></label>
      <div class="row"><select id="idea-tag" class="in" style="flex:1;min-width:140px" aria-label="Kategorie">${IDEA_TAGS.map(t => `<option>${t}</option>`).join("")}</select><button class="btn primary" type="submit">Hinzufügen</button></div>
@@ -1159,6 +1163,127 @@ function viewIdeas() {
    <section class="section"><h2>Neue Ideen</h2><div class="list">${prop.length ? prop.map(rowProp).join("") : '<p class="muted">Keine neuen Ideen.</p>'}</div></section>
    ${planned.length ? `<section class="section"><h2>Geplant</h2><div class="list">${planned.map(rowPlanned).join("")}</div></section>` : ""}
    ${done.length ? `<section class="section"><h2>Schon gemacht</h2><div class="list">${done.map(rowDone).join("")}</div></section>` : ""}`;
+}
+
+
+
+/* ---------- sudoku ---------- */
+const SDK_LV = { leicht: { label: "Leicht", givens: 40 }, mittel: { label: "Mittel", givens: 32 }, schwer: { label: "Schwer", givens: 26 } };
+const SDK_PEERS = (() => { const out = []; for (let i = 0; i < 81; i++) { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3, p = new Set();
+  for (let k = 0; k < 9; k++) { p.add(r * 9 + k); p.add(k * 9 + c); p.add((br + Math.floor(k / 3)) * 9 + bc + k % 3); } p.delete(i); out.push([...p]); } return out; })();
+function sdkShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function sdkCands(g, i) { let m = 0x3FE; for (const p of SDK_PEERS[i]) if (g[p]) m &= ~(1 << g[p]); return m; }
+function sdkSolve(g, limit, rand) {
+  let best = -1, bm = 0, bc = 10;
+  for (let i = 0; i < 81; i++) if (!g[i]) { const m = sdkCands(g, i); let c = 0; for (let v = 1; v <= 9; v++) if (m & (1 << v)) c++; if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; } }
+  if (best < 0) return 1;
+  if (bc === 0) return 0;
+  let vals = []; for (let v = 1; v <= 9; v++) if (bm & (1 << v)) vals.push(v);
+  if (rand) sdkShuffle(vals);
+  let n = 0;
+  for (const v of vals) { g[best] = v; n += sdkSolve(g, limit - n, rand); if (n >= limit) { if (!rand) g[best] = 0; return n; } }
+  g[best] = 0; return n;
+}
+function sdkGenerate(lv) {
+  const sol = new Array(81).fill(0); sdkSolve(sol, 1, true);
+  const puz = sol.slice(), target = SDK_LV[lv].givens; let givens = 81;
+  for (const i of sdkShuffle([...Array(81).keys()])) {
+    if (givens <= target) break;
+    const keep = puz[i]; puz[i] = 0;
+    if (sdkSolve(puz.slice(), 2, false) !== 1) puz[i] = keep; else givens--;
+  }
+  return { lv, puz, sol, val: puz.slice(), notes: new Array(81).fill(0), sel: -1, notesMode: false, mistakes: 0, secs: 0, done: false };
+}
+function sdkLoad() { if (S.sdk !== undefined) return S.sdk; try { S.sdk = JSON.parse(localStorage.getItem("an-sdk") || "null"); } catch (e) { S.sdk = null; } return S.sdk; }
+function sdkSave() { try { localStorage.setItem("an-sdk", JSON.stringify(S.sdk)); } catch (e) {} }
+function sdkBest() { try { return JSON.parse(localStorage.getItem("an-sdk-best") || "{}"); } catch (e) { return {}; } }
+function fmtSecs(t) { const m = Math.floor(t / 60), s2 = t % 60; return (m >= 60 ? Math.floor(m / 60) + ":" + pad(m % 60) : m) + ":" + pad(s2); }
+function sdkTile() {
+  const g = sdkLoad(), run = g && !g.done;
+  return `<a class="sdktile" href="#sudoku"><span class="sdkic">${[5, 3, "", "", 7, "", 6, "", ""].map(x => `<i>${x}</i>`).join("")}</span><div><div class="t">Sudoku</div><div class="s">${run ? `${SDK_LV[g.lv].label} · weiterspielen · ${fmtSecs(g.secs)}` : "Leicht · Mittel · Schwer"}</div></div><span class="ctag" style="color:var(--accent)">${run ? "Weiter" : "Spielen"}</span></a>`;
+}
+function sdkHtml() {
+  const g = sdkLoad();
+  const lvChips = Object.entries(SDK_LV).map(([k, v]) => `<button type="button" class="chipbtn${g && g.lv === k ? " on" : ""}" data-act="sdknew" data-lv="${k}">${v.label}</button>`).join("");
+  if (!g) return `<div id="sdk"><p class="muted" style="margin-top:0">Wähle eine Schwierigkeit für ein neues Rätsel.</p><div class="chips">${lvChips}</div></div>`;
+  const sel = g.sel, sv = sel >= 0 ? g.val[sel] : 0, peers = sel >= 0 ? new Set(SDK_PEERS[sel]) : new Set();
+  const counts = new Array(10).fill(0); g.val.forEach((v, i) => { if (v && v === g.sol[i]) counts[v]++; });
+  let cells = "";
+  for (let i = 0; i < 81; i++) {
+    const v = g.val[i], given = g.puz[i] !== 0, wrong = v && v !== g.sol[i], r = Math.floor(i / 9), c = i % 9;
+    const cls = ["sc", given ? "gv" : "", wrong ? "bad" : "", i === sel ? "sel" : peers.has(i) ? "peer" : "", sv && v === sv && i !== sel ? "same" : "", c % 3 === 2 && c < 8 ? "br" : "", r % 3 === 2 && r < 8 ? "bb" : ""].filter(Boolean).join(" ");
+    let inner = v ? v : "";
+    if (!v && g.notes[i]) { inner = '<span class="nt">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${g.notes[i] & (1 << n) ? n : ""}</i>`).join("") + "</span>"; }
+    cells += `<button type="button" class="${cls}" data-act="sdkcell" data-i="${i}" aria-label="Zeile ${r + 1}, Spalte ${c + 1}${v ? ", " + v : ""}">${inner}</button>`;
+  }
+  const best = sdkBest()[g.lv];
+  const pad9 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="sk${counts[n] >= 9 ? " full" : ""}" data-act="sdknum" data-n="${n}"${counts[n] >= 9 || g.done ? " disabled" : ""}>${n}<small>${counts[n] >= 9 ? "" : 9 - counts[n]}</small></button>`).join("");
+  return `<div id="sdk"><div class="chips">${lvChips}</div>
+    <div class="sdkbar"><span>${SDK_LV[g.lv].label}</span><span id="sdk-time">${fmtSecs(g.secs)}</span><span class="${g.mistakes ? "bad" : ""}">Fehler: ${g.mistakes}</span></div>
+    <div class="sgrid${g.done ? " won" : ""}">${cells}</div>
+    ${g.done ? `<div class="sdkwin"><b>Geschafft!</b><span>${SDK_LV[g.lv].label} in ${fmtSecs(g.secs)} mit ${g.mistakes} ${g.mistakes === 1 ? "Fehler" : "Fehlern"}${best ? ` · Bestzeit ${fmtSecs(best)}` : ""}</span><p class="hint" style="margin:6px 0 0">Wähle oben eine Stufe für ein neues Rätsel.</p></div>` : `
+    <div class="spad">${pad9}</div>
+    <div class="row sdktools"><button type="button" class="btn small${g.notesMode ? " primary" : ""}" data-act="sdknotes">${g.notesMode ? "Notizen an" : "Notizen aus"}</button><button type="button" class="btn small" data-act="sdkerase">Löschen</button></div>`}
+    ${best && !g.done ? `<p class="hint" style="text-align:center;margin-top:10px">Bestzeit ${SDK_LV[g.lv].label}: ${fmtSecs(best)}</p>` : ""}</div>`;
+}
+function viewSudoku() { return `<a class="back" href="#">${I.left} Startseite</a>` + sdkHtml(); }
+function sdkRefresh() { const el = $("#sdk"); if (el) el.outerHTML = sdkHtml(); }
+function sdkInput(n) {
+  const g = S.sdk; if (!g || g.done || g.sel < 0 || g.puz[g.sel]) return;
+  const i = g.sel;
+  if (g.notesMode) { if (g.val[i]) return; g.notes[i] ^= (1 << n); }
+  else {
+    if (g.val[i] === n) return;
+    g.val[i] = n; g.notes[i] = 0;
+    if (n !== g.sol[i]) g.mistakes++;
+    else {
+      for (const p of SDK_PEERS[i]) g.notes[p] &= ~(1 << n);
+      if (g.val.every((v, k) => v === g.sol[k])) {
+        g.done = true; const b = sdkBest();
+        if (!b[g.lv] || g.secs < b[g.lv]) { b[g.lv] = g.secs; try { localStorage.setItem("an-sdk-best", JSON.stringify(b)); } catch (e) {} }
+      }
+    }
+  }
+  sdkSave(); sdkRefresh();
+}
+setInterval(() => {
+  const g = S.sdk;
+  if (!g || g.done || document.hidden || !S.route || S.route.name !== "sudoku") return;
+  g.secs++; const el = $("#sdk-time"); if (el) el.textContent = fmtSecs(g.secs);
+  if (g.secs % 5 === 0) sdkSave();
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.sdk) sdkSave(); });
+
+/* ---------- lists ---------- */
+function ideaSeg(active) { return `<div class="seg two"><a href="#ideen" class="${active === "ideas" ? "on" : ""}">Ideen</a><a href="#listen" class="${active === "lists" ? "on" : ""}">Listen</a></div>`; }
+function listItems(id) { return (S.litems || []).filter(x => x.listId === id); }
+function viewLists() {
+  if (!S.loaded) return ideaSeg("lists") + '<p class="muted">Lädt …</p>';
+  const lists = (S.lists || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const card = l => { const it = listItems(l.id), dn = it.filter(x => x.done).length;
+    return `<a class="idea" href="#liste-${esc(l.id)}"><span class="lic">${I.listic}</span><div><div class="tx">${esc(l.title)}</div><div class="tg">${it.length ? `${it.length - dn} offen${dn ? " · " + dn + " erledigt" : ""}` : "Noch leer"} · von ${esc(l.by === S.me ? "dir" : personName(l.by))}</div></div><span class="ctag" style="color:var(--accent)">Öffnen</span></a>`; };
+  return ideaSeg("lists") + `<p class="muted" style="margin-top:0">Eigene Listen, zum Beispiel Filme, Restaurants oder unsere Bucket List. Wir sehen beide alles und können Einträge abhaken.</p>
+   <form id="listform" class="panel" style="margin-top:0;display:grid;gap:10px">
+     <label class="f" for="list-title">Neue Liste <input id="list-title" class="in" placeholder="z. B. Filme, die wir schauen wollen" maxlength="60"></label>
+     <div class="row"><button class="btn primary" type="submit">Liste anlegen</button></div>
+   </form>
+   <section class="section"><h2>Unsere Listen</h2><div class="list">${lists.length ? lists.map(card).join("") : '<p class="muted">Noch keine Listen.</p>'}</div></section>`;
+}
+function viewList() {
+  const l = (S.lists || []).find(x => x.id === S.route.id);
+  if (!l) return `<a class="back" href="#listen">${I.left} Alle Listen</a>` + (S.loaded ? '<p class="muted">Diese Liste gibt es nicht mehr.</p>' : '<p class="muted">Lädt …</p>');
+  const it = listItems(l.id), open = it.filter(x => !x.done).sort((a, b) => (a.at || 0) - (b.at || 0)), done = it.filter(x => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const row = x => `<div class="idea${x.done ? " done" : ""}"><input type="checkbox" data-act="toggleitem" data-id="${esc(x.id)}"${x.done ? " checked" : ""} aria-label="${x.done ? "Wieder öffnen" : "Abhaken"}"><div><div class="tx">${esc(x.text)}</div><div class="tg">von ${esc(x.by === S.me ? "dir" : personName(x.by))}${x.done && x.doneBy ? " · abgehakt von " + esc(x.doneBy === S.me ? "dir" : personName(x.doneBy)) : ""}</div></div><button class="iconbtn" type="button" data-act="delitem" data-id="${esc(x.id)}" aria-label="Eintrag löschen">${I.x}</button></div>`;
+  return `<a class="back" href="#listen">${I.left} Alle Listen</a>
+   <h2 class="ltitle">${esc(l.title)}</h2>
+   <p class="muted" style="margin:0 0 12px">${open.length} offen${done.length ? " · " + done.length + " erledigt" : ""}</p>
+   <form id="litemform" class="panel" style="margin-top:0;display:grid;gap:10px">
+     <label class="f" for="litem-text">Neuer Eintrag <input id="litem-text" class="in" placeholder="Was kommt auf die Liste?" maxlength="200"></label>
+     <div class="row"><button class="btn primary" type="submit">Hinzufügen</button></div>
+   </form>
+   <section class="section"><div class="list">${open.length ? open.map(row).join("") : '<p class="muted">Nichts offen.</p>'}</div></section>
+   ${done.length ? `<section class="section"><h2>Erledigt</h2><div class="list">${done.map(row).join("")}</div></section>` : ""}
+   <div class="row" style="margin-top:24px"><button class="btn" type="button" data-act="renamelist">Umbenennen</button><button class="btn danger ghost" type="button" data-act="dellist">Liste löschen</button></div>`;
 }
 
 /* ---------- setup sheet + dialogs ---------- */
@@ -1207,6 +1332,39 @@ document.addEventListener("click", async e => {
   const act = b.dataset.act, d = S.dates.find(x => x.id === S.route.id);
   if (act === "logout") { await sb.auth.signOut(); S.phase = "login"; S.loaded = false; location.hash = ""; render(true); }
   else if (act === "retry") boot();
+  else if (act === "sdkcell") { const g = S.sdk; if (!g) return; g.sel = +b.dataset.i; sdkRefresh(); }
+  else if (act === "sdknum") sdkInput(+b.dataset.n);
+  else if (act === "sdknotes") { if (S.sdk) { S.sdk.notesMode = !S.sdk.notesMode; sdkSave(); sdkRefresh(); } }
+  else if (act === "sdkerase") { const g = S.sdk; if (g && g.sel >= 0 && !g.puz[g.sel] && !g.done) { g.val[g.sel] = 0; g.notes[g.sel] = 0; sdkSave(); sdkRefresh(); } }
+  else if (act === "sdknew") {
+    const lv = b.dataset.lv, g = sdkLoad();
+    if (g && !g.done && g.val.some((v, k) => v && !g.puz[k]) && !(await confirmBox("Neues Rätsel starten? Das aktuelle geht verloren.", "Neues Rätsel"))) return;
+    const el = $("#sdk"); if (el) el.innerHTML = '<p class="muted">Rätsel wird erstellt …</p>';
+    setTimeout(() => { S.sdk = sdkGenerate(lv); sdkSave(); sdkRefresh(); }, 30);
+  }
+  else if (act === "toggleitem") {
+    const x = (S.litems || []).find(y => y.id === b.dataset.id); if (!x) return;
+    const patch = x.done ? { done: false, doneBy: "", doneAt: 0 } : { done: true, doneBy: S.me, doneAt: Date.now() };
+    Object.assign(x, patch); render();
+    await saveDateData(x, patch);
+  }
+  else if (act === "delitem") {
+    const id = b.dataset.id; S.litems = (S.litems || []).filter(y => y.id !== id); render();
+    await run(T("dates").delete().eq("id", id));
+  }
+  else if (act === "renamelist") {
+    const l = (S.lists || []).find(y => y.id === S.route.id); if (!l) return;
+    const t = (prompt("Neuer Name der Liste", l.title) || "").trim().slice(0, 60); if (!t || t === l.title) return;
+    l.title = t; render(); await saveDateData(l, { title: t });
+  }
+  else if (act === "dellist") {
+    const l = (S.lists || []).find(y => y.id === S.route.id); if (!l) return;
+    if (await confirmBox(`Die Liste „${l.title}“ mit allen Einträgen löschen?`, "Löschen")) {
+      const ids = listItems(l.id).map(y => y.id);
+      if (ids.length) await run(T("dates").delete().in("id", ids));
+      if (await run(T("dates").delete().eq("id", l.id))) location.hash = "listen";
+    }
+  }
   else if (act === "celprev") { showCelebration(b.dataset.kind); }
   else if (act === "previewsurprise") { showHologram(($("#sp-text") || {}).value || "", myName()); }
   else if (act === "sendsurprise") {
@@ -1419,6 +1577,18 @@ document.addEventListener("submit", async e => {
     const v = $("#newq").value.trim(); if (!v) { $("#newq").focus(); return; }
     const d = nextFreeQuestionDate();
     if (await run(T("questions").insert({ id: uid("q"), body: v, for_date: d }))) { $("#newq").value = ""; toast("Deine Frage kommt am " + fmtShort(d) + " dran."); }
+  }
+  if (f.id === "listform") {
+    const t = $("#list-title"), v = t.value.trim().slice(0, 60); if (!v) { t.focus(); return; }
+    const id = uid("l");
+    if (await run(T("dates").insert({ id, data: { kind: "list", title: v, by: S.me, at: Date.now() } }))) { t.value = ""; notify("Neue Liste von " + myName(), v, "#liste-" + id); location.hash = "liste-" + id; }
+  }
+  if (f.id === "litemform") {
+    const l = (S.lists || []).find(y => y.id === S.route.id); if (!l) return;
+    const t = $("#litem-text"), v = t.value.trim().slice(0, 200); if (!v) { t.focus(); return; }
+    const data = { kind: "litem", listId: l.id, text: v, done: false, by: S.me, at: Date.now() }, id = uid("li");
+    S.litems = (S.litems || []).concat([{ ...data, id, createdBy: S.me }]); t.value = ""; render(); const t2 = $("#litem-text"); if (t2) t2.focus();
+    if (await run(T("dates").insert({ id, data }))) notify(myName() + " · " + l.title, v, "#liste-" + l.id);
   }
   if (f.id === "ideaform") {
     const t = $("#idea-text"), v = t.value.trim(); if (!v) { t.focus(); return; }
