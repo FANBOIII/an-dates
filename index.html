@@ -588,13 +588,22 @@ body.sdkpage .wrap{z-index:4}
 .sc .nt i{font-size:clamp(9px,2.6vw,12px)}
 .sdkcard .spad{margin:14px 4px 0}
 body.sdkpage .sdkspace{height:96px}
+/* v23 max board */
+.sdkcard{margin:0 -14px;padding:12px 2px 16px;border-radius:20px}
+.sdkcard .sgrid{border-radius:8px}
+.sc{font-size:clamp(22px,7.4vw,34px)}
+.sc .nt i{font-size:clamp(10px,2.9vw,13px)}
+.sk{font-size:24px}
+.sgrid{grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr))}
+.sc{aspect-ratio:auto;min-width:0;min-height:0;overflow:hidden;line-height:1}
+.spad{grid-template-columns:repeat(9,minmax(0,1fr))}
 </style>
 </head>
 <body>
 <div id="app" class="wrap"></div>
 <div id="layer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="config.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
