@@ -569,15 +569,32 @@ a.idea{text-decoration:none;color:inherit}
 .sdktools{justify-content:center;margin-top:12px}
 .sdkwin{text-align:center;margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px}
 .sdkwin b{font-size:22px;color:var(--accent)}
-body.dark .sgrid,body.dark .sc.br,body.dark .sc.bb{border-color:var(--muted)}
+body.dark .sgrid{border-color:var(--muted)}body.dark .sc.br{border-right-color:var(--muted)}body.dark .sc.bb{border-bottom-color:var(--muted)}
 body.dark .sc.bad{background:#4A1D1D;color:#FF8A80}
+/* v21 sudoku theme */
+.sdkcard{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:16px 14px 18px;box-shadow:0 18px 40px -28px rgba(0,0,0,.45)}
+.sdkcard .sgrid{border-radius:12px}
+.sdkcard .sdkbar{padding-right:70px;justify-content:flex-start}
+.sdkcard .bow{width:66px;top:-30px;right:10px;z-index:2}
+body.sdkpage .wrap{z-index:4}
+#sdk > .chips{justify-content:center}
+.sc{color:color-mix(in srgb,var(--accent) 85%,var(--ink))}
+.sc.gv{color:var(--ink)}
+/* v22 bigger board */
+.sdkcard{margin:0 -10px;padding:14px 5px 16px;border-radius:22px}
+.sdkcard .sdkbar{margin-left:12px}
+.sdkcard .sgrid{border-radius:10px}
+.sc{font-size:clamp(20px,6.4vw,30px)}
+.sc .nt i{font-size:clamp(9px,2.6vw,12px)}
+.sdkcard .spad{margin:14px 4px 0}
+body.sdkpage .sdkspace{height:96px}
 </style>
 </head>
 <body>
 <div id="app" class="wrap"></div>
 <div id="layer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="config.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_VERSION = 20;
+const APP_VERSION = 22;
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -574,9 +574,10 @@ function render(force) {
   const keep = {};
   if (!force) document.querySelectorAll("#app input[id], #app textarea[id]").forEach(el => { if (el.type !== "file" && el.type !== "checkbox") keep[el.id] = el.value; });
   const v = S.route.name;
-  S.theme = applyTheme(v === "home");
+  S.theme = applyTheme(v === "home" || v === "sudoku");
   const rk = v + "|" + (S.route.id || "");
   app.classList.toggle("noanim", S.lastRk === rk); S.lastRk = rk;
+  document.body.classList.toggle("sdkpage", v === "sudoku");
   app.innerHTML = header() + (v === "date" ? viewDate() : v === "edit" ? viewEdit() : v === "sudoku" ? viewSudoku() : v === "ideas" ? viewIdeas() : v === "lists" ? viewLists() : v === "list" ? viewList() : v === "memories" ? viewMemories() : v === "map" ? viewMap() : v === "recap" ? viewRecap() : v === "ratings" ? viewRatings() : v === "questions" ? viewQuestions() : v === "settings" ? viewSettings() : v === "calendar" ? viewCalendar() : v === "event" ? viewEvent() : v === "eventedit" ? viewEventEdit() : viewHome());
   Object.entries(keep).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
@@ -1192,15 +1193,13 @@ function sdkGenerate(lv) {
     const keep = puz[i]; puz[i] = 0;
     if (sdkSolve(puz.slice(), 2, false) !== 1) puz[i] = keep; else givens--;
   }
-  return { lv, puz, sol, val: puz.slice(), notes: new Array(81).fill(0), sel: -1, notesMode: false, mistakes: 0, secs: 0, done: false };
+  return { lv, puz, sol, val: puz.slice(), notes: new Array(81).fill(0), sel: -1, notesMode: false, mistakes: 0, done: false };
 }
 function sdkLoad() { if (S.sdk !== undefined) return S.sdk; try { S.sdk = JSON.parse(localStorage.getItem("an-sdk") || "null"); } catch (e) { S.sdk = null; } return S.sdk; }
 function sdkSave() { try { localStorage.setItem("an-sdk", JSON.stringify(S.sdk)); } catch (e) {} }
-function sdkBest() { try { return JSON.parse(localStorage.getItem("an-sdk-best") || "{}"); } catch (e) { return {}; } }
-function fmtSecs(t) { const m = Math.floor(t / 60), s2 = t % 60; return (m >= 60 ? Math.floor(m / 60) + ":" + pad(m % 60) : m) + ":" + pad(s2); }
 function sdkTile() {
   const g = sdkLoad(), run = g && !g.done;
-  return `<a class="sdktile" href="#sudoku"><span class="sdkic">${[5, 3, "", "", 7, "", 6, "", ""].map(x => `<i>${x}</i>`).join("")}</span><div><div class="t">Sudoku</div><div class="s">${run ? `${SDK_LV[g.lv].label} · weiterspielen · ${fmtSecs(g.secs)}` : "Leicht · Mittel · Schwer"}</div></div><span class="ctag" style="color:var(--accent)">${run ? "Weiter" : "Spielen"}</span></a>`;
+  return `<a class="sdktile" href="#sudoku"><span class="sdkic">${[5, 3, "", "", 7, "", 6, "", ""].map(x => `<i>${x}</i>`).join("")}</span><div><div class="t">Sudoku</div><div class="s">${run ? `${SDK_LV[g.lv].label} · weiterspielen` : "Leicht · Mittel · Schwer"}</div></div><span class="ctag" style="color:var(--accent)">${run ? "Weiter" : "Spielen"}</span></a>`;
 }
 function sdkHtml() {
   const g = sdkLoad();
@@ -1216,17 +1215,19 @@ function sdkHtml() {
     if (!v && g.notes[i]) { inner = '<span class="nt">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${g.notes[i] & (1 << n) ? n : ""}</i>`).join("") + "</span>"; }
     cells += `<button type="button" class="${cls}" data-act="sdkcell" data-i="${i}" aria-label="Zeile ${r + 1}, Spalte ${c + 1}${v ? ", " + v : ""}">${inner}</button>`;
   }
-  const best = sdkBest()[g.lv];
   const pad9 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="sk${counts[n] >= 9 ? " full" : ""}" data-act="sdknum" data-n="${n}"${counts[n] >= 9 || g.done ? " disabled" : ""}>${n}<small>${counts[n] >= 9 ? "" : 9 - counts[n]}</small></button>`).join("");
   return `<div id="sdk"><div class="chips">${lvChips}</div>
-    <div class="sdkbar"><span>${SDK_LV[g.lv].label}</span><span id="sdk-time">${fmtSecs(g.secs)}</span><span class="${g.mistakes ? "bad" : ""}">Fehler: ${g.mistakes}</span></div>
+    <div class="sdkcard">${decor(todayStr(), S.theme === "prag")}<div class="sdkbar"><span>${SDK_LV[g.lv].label} · <span class="${g.mistakes ? "bad" : ""}">Fehler: ${g.mistakes}</span></span></div>
     <div class="sgrid${g.done ? " won" : ""}">${cells}</div>
-    ${g.done ? `<div class="sdkwin"><b>Geschafft!</b><span>${SDK_LV[g.lv].label} in ${fmtSecs(g.secs)} mit ${g.mistakes} ${g.mistakes === 1 ? "Fehler" : "Fehlern"}${best ? ` · Bestzeit ${fmtSecs(best)}` : ""}</span><p class="hint" style="margin:6px 0 0">Wähle oben eine Stufe für ein neues Rätsel.</p></div>` : `
+    ${g.done ? `<div class="sdkwin"><b>Geschafft!</b><span>${SDK_LV[g.lv].label} mit ${g.mistakes} ${g.mistakes === 1 ? "Fehler" : "Fehlern"} gelöst</span><p class="hint" style="margin:6px 0 0">Wähle oben eine Stufe für ein neues Rätsel.</p></div>` : `
     <div class="spad">${pad9}</div>
-    <div class="row sdktools"><button type="button" class="btn small${g.notesMode ? " primary" : ""}" data-act="sdknotes">${g.notesMode ? "Notizen an" : "Notizen aus"}</button><button type="button" class="btn small" data-act="sdkerase">Löschen</button></div>`}
-    ${best && !g.done ? `<p class="hint" style="text-align:center;margin-top:10px">Bestzeit ${SDK_LV[g.lv].label}: ${fmtSecs(best)}</p>` : ""}</div>`;
+    <div class="row sdktools"><button type="button" class="btn small${g.notesMode ? " primary" : ""}" data-act="sdknotes">${g.notesMode ? "Notizen an" : "Notizen aus"}</button><button type="button" class="btn small" data-act="sdkerase">Löschen</button></div>`}</div></div>`;
 }
-function viewSudoku() { return `<a class="back" href="#">${I.left} Startseite</a>` + sdkHtml(); }
+function viewSudoku() {
+  const lbl = WEATHER.night && WEATHER.kind === "sonne" ? "klar" : (WX_LABEL[WEATHER.kind] || "");
+  const chip = WEATHER.state === "ok" ? `<div class="wxchip2">${esc(FFB.name)} · <b>${WEATHER.temp}°</b> · ${esc(lbl)}</div>` : `<div class="wxchip2">${esc(FFB.name)}</div>`;
+  return chip + `<div class="scene-space sdkspace"></div>` + sdkHtml();
+}
 function sdkRefresh() { const el = $("#sdk"); if (el) el.outerHTML = sdkHtml(); }
 function sdkInput(n) {
   const g = S.sdk; if (!g || g.done || g.sel < 0 || g.puz[g.sel]) return;
@@ -1239,19 +1240,12 @@ function sdkInput(n) {
     else {
       for (const p of SDK_PEERS[i]) g.notes[p] &= ~(1 << n);
       if (g.val.every((v, k) => v === g.sol[k])) {
-        g.done = true; const b = sdkBest();
-        if (!b[g.lv] || g.secs < b[g.lv]) { b[g.lv] = g.secs; try { localStorage.setItem("an-sdk-best", JSON.stringify(b)); } catch (e) {} }
+        g.done = true;
       }
     }
   }
   sdkSave(); sdkRefresh();
 }
-setInterval(() => {
-  const g = S.sdk;
-  if (!g || g.done || document.hidden || !S.route || S.route.name !== "sudoku") return;
-  g.secs++; const el = $("#sdk-time"); if (el) el.textContent = fmtSecs(g.secs);
-  if (g.secs % 5 === 0) sdkSave();
-}, 1000);
 document.addEventListener("visibilitychange", () => { if (document.hidden && S.sdk) sdkSave(); });
 
 /* ---------- lists ---------- */
