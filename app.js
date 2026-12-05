@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_VERSION = 23;
+const APP_VERSION = 24;
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1168,6 +1168,36 @@ function viewIdeas() {
 
 
 
+
+/* ---------- photo gallery ---------- */
+function openGallery(img) {
+  const box = img.closest(".photos, .coll, .thumbs") || img.parentElement;
+  const imgs = [...box.querySelectorAll('img[data-act="zoom"]')];
+  const srcs = imgs.length ? imgs.map(x => x.src) : [img.src];
+  let idx = Math.max(0, imgs.indexOf(img));
+  const lb = document.createElement("div"); lb.className = "gal"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-label", "Fotos");
+  lb.innerHTML = `<div class="gtrack">${srcs.map(u => `<div class="gslide"><img src="${esc(u)}" alt="Foto"></div>`).join("")}</div>
+    <div class="gtop"><span class="gcount"></span><button type="button" class="gclose" aria-label="Schließen">&times;</button></div>
+    ${srcs.length > 1 ? `<button type="button" class="gnav prev" aria-label="Vorheriges Foto">&#8249;</button><button type="button" class="gnav next" aria-label="Nächstes Foto">&#8250;</button>` : ""}`;
+  document.body.appendChild(lb); document.body.classList.add("noscroll");
+  const tr = lb.querySelector(".gtrack"), cnt = lb.querySelector(".gcount");
+  const upd = () => { cnt.textContent = srcs.length > 1 ? `${idx + 1} / ${srcs.length}` : ""; lb.classList.toggle("first", idx === 0); lb.classList.toggle("last", idx === srcs.length - 1); };
+  const go = (i, smooth) => { idx = Math.max(0, Math.min(srcs.length - 1, i)); tr.scrollTo({ left: idx * tr.clientWidth, behavior: smooth ? "smooth" : "auto" }); upd(); };
+  requestAnimationFrame(() => go(idx, false));
+  let t; tr.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== idx) { idx = i; upd(); } }, 60); });
+  const close = () => { lb.remove(); document.body.classList.remove("noscroll"); document.removeEventListener("keydown", key); };
+  const key = e => { if (e.key === "Escape") close(); else if (e.key === "ArrowRight") go(idx + 1, true); else if (e.key === "ArrowLeft") go(idx - 1, true); };
+  document.addEventListener("keydown", key);
+  lb.addEventListener("click", e => {
+    e.stopPropagation();
+    if (e.target.closest(".gclose")) return close();
+    if (e.target.closest(".gnav.prev")) return go(idx - 1, true);
+    if (e.target.closest(".gnav.next")) return go(idx + 1, true);
+    if (!e.target.closest("img")) close();
+  });
+  upd();
+}
+
 /* ---------- sudoku ---------- */
 const SDK_LV = { leicht: { label: "Leicht", givens: 40 }, mittel: { label: "Mittel", givens: 32 }, schwer: { label: "Schwer", givens: 26 } };
 const SDK_PEERS = (() => { const out = []; for (let i = 0; i < 81; i++) { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3, p = new Set();
@@ -1454,10 +1484,7 @@ document.addEventListener("click", async e => {
       await run(T("photos").delete().eq("id", p.id));
     }
   }
-  else if (act === "zoom") {
-    const lb = document.createElement("div"); lb.className = "lightbox"; const im = document.createElement("img"); im.src = b.src; im.alt = "Foto";
-    lb.appendChild(im); lb.addEventListener("click", () => lb.remove()); document.body.appendChild(lb);
-  }
+  else if (act === "zoom") openGallery(b);
   else if (act === "addstop") { readForm(); S.draft.stops.push(blankStop(S.draft.stops.length)); render(true); }
   else if (act === "rmstop") { readForm(); S.draft.stops.splice(+b.dataset.i, 1); render(true); }
   else if (act === "up" || act === "down") {
