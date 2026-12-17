@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_VERSION = 24;
+const APP_VERSION = 26;
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -36,6 +36,8 @@ function sunset(ds, lat, lng) {
 }
 
 const I = {
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><path d="M12 12.6l-2.3-2.2a1.5 1.5 0 0 1 2.1-2.2l.2.2.2-.2a1.5 1.5 0 0 1 2.1 2.2z" fill="currentColor" stroke="none"/></svg>',
   listic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
   film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/></svg>',
   cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/></svg>',
@@ -509,7 +511,7 @@ async function loadAll() {
     const bad = [d, c, p, i, pe].find(r => r.error);
     if (bad) throw bad.error;
     const rows = d.data.map(r => ({ ...(r.data || {}), id: r.id, createdBy: r.created_by }));
-    S.dates = rows.filter(x => !x.kind || x.kind === "date"); S.events = rows.filter(x => x.kind === "event"); S.surprises = rows.filter(x => x.kind === "surprise"); S.lists = rows.filter(x => x.kind === "list"); S.litems = rows.filter(x => x.kind === "litem");
+    S.dates = rows.filter(x => !x.kind || x.kind === "date"); S.events = rows.filter(x => x.kind === "event"); S.surprises = rows.filter(x => x.kind === "surprise"); S.lists = rows.filter(x => x.kind === "list"); S.missions = rows.filter(x => x.kind === "mission"); S.litems = rows.filter(x => x.kind === "litem");
     S.comments = c.data.map(r => ({ id: r.id, dateId: r.date_id, by: r.author, text: r.body, at: Date.parse(r.created_at) }));
     S.photos = p.data.map(r => ({ id: r.id, dateId: r.date_id, path: r.path, by: r.author, at: Date.parse(r.created_at) }));
     S.ideas = i.data.map(r => ({ id: r.id, text: r.body, tag: r.tag, done: r.done, by: r.author, at: Date.parse(r.created_at), approvedBy: r.approved_by || null, approved: !!r.approved_at, dateId: r.date_id || null }));
@@ -545,6 +547,9 @@ function readRoute() {
   const h = location.hash.slice(1);
   if (h === "ideen") return { name: "ideas" };
   if (h === "sudoku") return { name: "sudoku" };
+  if (h === "missionen") return { name: "missions" };
+  if (h === "neue-mission") return { name: "missionnew" };
+  if (h.startsWith("m-")) return { name: "mission", id: h.slice(2) };
   if (h === "listen") return { name: "lists" };
   if (h.startsWith("liste-")) return { name: "list", id: h.slice(6) };
   if (h === "erinnerungen") return { name: "memories" };
@@ -578,11 +583,12 @@ function render(force) {
   const rk = v + "|" + (S.route.id || "");
   app.classList.toggle("noanim", S.lastRk === rk); S.lastRk = rk;
   document.body.classList.toggle("sdkpage", v === "sudoku");
-  app.innerHTML = header() + (v === "date" ? viewDate() : v === "edit" ? viewEdit() : v === "sudoku" ? viewSudoku() : v === "ideas" ? viewIdeas() : v === "lists" ? viewLists() : v === "list" ? viewList() : v === "memories" ? viewMemories() : v === "map" ? viewMap() : v === "recap" ? viewRecap() : v === "ratings" ? viewRatings() : v === "questions" ? viewQuestions() : v === "settings" ? viewSettings() : v === "calendar" ? viewCalendar() : v === "event" ? viewEvent() : v === "eventedit" ? viewEventEdit() : viewHome());
+  app.innerHTML = header() + (v === "date" ? viewDate() : v === "edit" ? viewEdit() : v === "missions" ? viewMissions() : v === "missionnew" ? viewMissionNew() : v === "mission" ? viewMission() : v === "sudoku" ? viewSudoku() : v === "ideas" ? viewIdeas() : v === "lists" ? viewLists() : v === "list" ? viewList() : v === "memories" ? viewMemories() : v === "map" ? viewMap() : v === "recap" ? viewRecap() : v === "ratings" ? viewRatings() : v === "questions" ? viewQuestions() : v === "settings" ? viewSettings() : v === "calendar" ? viewCalendar() : v === "event" ? viewEvent() : v === "eventedit" ? viewEventEdit() : viewHome());
   Object.entries(keep).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
   renderTabs(); renderSetup();
   if (v === "map") initMap(); else if (mapObj) { mapObj.remove(); mapObj = null; }
+  if (v === "mission") initMissionMap(); else if (mmapObj) { mmapObj.remove(); mmapObj = null; }
   if (v === "date") loadWeather(S.dates.find(x => x.id === S.route.id));
   if (v === "event") loadWeather(S.events.find(x => x.id === S.route.id));
 }
@@ -601,7 +607,7 @@ function viewGate() {
 function header() {
   const meName = S.me && S.people[S.me] ? esc(S.people[S.me].name) : "";
   const warn = S.slow ? '<div class="banner">Die Daten laden gerade nicht. Prüfe deine Internetverbindung. Was du siehst, ist eventuell nicht aktuell.</div>' : "";
-  return warn + `<header class="topbar"><div class="brand"><span class="mono" aria-hidden="true">A<small>+</small>N</span><h1>${["ideas", "lists", "list"].includes(S.route.name) ? "Ideen" : ["memories", "map", "recap", "ratings"].includes(S.route.name) ? "Erinnerungen" : S.route.name === "sudoku" ? "Sudoku" : S.route.name === "questions" ? "Fragen" : S.route.name === "settings" ? "Einstellungen" : ["calendar", "event", "eventedit"].includes(S.route.name) ? "Kalender" : "Unsere Dates"}</h1></div>
+  return warn + `<header class="topbar"><div class="brand"><span class="mono" aria-hidden="true">A<small>+</small>N</span><h1>${["ideas", "lists", "list"].includes(S.route.name) ? "Ideen" : ["memories", "map", "recap", "ratings"].includes(S.route.name) ? "Erinnerungen" : ["missions", "missionnew", "mission"].includes(S.route.name) ? "Missionen" : S.route.name === "sudoku" ? "Sudoku" : S.route.name === "questions" ? "Fragen" : S.route.name === "settings" ? "Einstellungen" : ["calendar", "event", "eventedit"].includes(S.route.name) ? "Kalender" : "Unsere Dates"}</h1></div>
     <div class="who">${meName ? `Hallo ${meName}<br>` : ""}<a class="setlink" href="#einstellungen">Einstellungen</a></div></header>`;
 }
 function renderTabs() {
@@ -614,6 +620,7 @@ function renderTabs() {
     <a href="#" class="${v === "home" || (v === "date" && !pastDate) || ["calendar", "event", "eventedit"].includes(v) ? "on" : ""}">${I.heart}Dates</a>
     <a href="#erinnerungen" class="${["memories", "map", "recap", "ratings"].includes(v) || pastDate ? "on" : ""}">${I.photo}Erinnerungen</a>
     <a href="#neu" class="plus ${v === "edit" ? "on" : ""}"><span class="p">${I.plus}</span>Neues Date</a>
+    <a href="#missionen" class="${["missions", "missionnew", "mission"].includes(v) ? "on" : ""}">${I.target}${missionBadge()}Missionen</a>
     <a href="#ideen" class="${["ideas", "lists", "list"].includes(v) ? "on" : ""}">${I.bulb}Ideen</a></nav>`;
 }
 
@@ -1236,19 +1243,21 @@ function sdkHtml() {
   const lvChips = Object.entries(SDK_LV).map(([k, v]) => `<button type="button" class="chipbtn${g && g.lv === k ? " on" : ""}" data-act="sdknew" data-lv="${k}">${v.label}</button>`).join("");
   if (!g) return `<div id="sdk"><p class="muted" style="margin-top:0">Wähle eine Schwierigkeit für ein neues Rätsel.</p><div class="chips">${lvChips}</div></div>`;
   const sel = g.sel, sv = sel >= 0 ? g.val[sel] : 0, peers = sel >= 0 ? new Set(SDK_PEERS[sel]) : new Set();
+  const conf = new Set(); g.val.forEach((v, i) => { if (v && v !== g.sol[i]) SDK_PEERS[i].forEach(p => { if (g.val[p] === v) conf.add(p); }); });
+  const fresh = S.sdkBad;
   const counts = new Array(10).fill(0); g.val.forEach((v, i) => { if (v && v === g.sol[i]) counts[v]++; });
   let cells = "";
   for (let i = 0; i < 81; i++) {
     const v = g.val[i], given = g.puz[i] !== 0, wrong = v && v !== g.sol[i], r = Math.floor(i / 9), c = i % 9;
-    const cls = ["sc", given ? "gv" : "", wrong ? "bad" : "", i === sel ? "sel" : peers.has(i) ? "peer" : "", sv && v === sv && i !== sel ? "same" : "", c % 3 === 2 && c < 8 ? "br" : "", r % 3 === 2 && r < 8 ? "bb" : ""].filter(Boolean).join(" ");
+    const cls = ["sc", given ? "gv" : "", wrong ? "bad" : "", i === sel ? "sel" : peers.has(i) ? "peer" : "", sv && v === sv && i !== sel ? "same" : "", conf.has(i) ? "conf" : "", fresh === i ? "shake" : "", c % 3 === 2 && c < 8 ? "br" : "", r % 3 === 2 && r < 8 ? "bb" : ""].filter(Boolean).join(" ");
     let inner = v ? v : "";
     if (!v && g.notes[i]) { inner = '<span class="nt">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${g.notes[i] & (1 << n) ? n : ""}</i>`).join("") + "</span>"; }
     cells += `<button type="button" class="${cls}" data-act="sdkcell" data-i="${i}" aria-label="Zeile ${r + 1}, Spalte ${c + 1}${v ? ", " + v : ""}">${inner}</button>`;
   }
   const pad9 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="sk${counts[n] >= 9 ? " full" : ""}" data-act="sdknum" data-n="${n}"${counts[n] >= 9 || g.done ? " disabled" : ""}>${n}<small>${counts[n] >= 9 ? "" : 9 - counts[n]}</small></button>`).join("");
   return `<div id="sdk"><div class="chips">${lvChips}</div>
-    <div class="sdkcard">${decor(todayStr(), S.theme === "prag")}<div class="sdkbar"><span>${SDK_LV[g.lv].label} · <span class="${g.mistakes ? "bad" : ""}">Fehler: ${g.mistakes}</span></span></div>
-    <div class="sgrid${g.done ? " won" : ""}">${cells}</div>
+    <div class="sdkcard">${decor(todayStr(), S.theme === "prag")}<div class="sdkbar"><span>${SDK_LV[g.lv].label} · <span class="${g.mistakes ? "bad" : ""}${fresh != null ? " pop" : ""}">Fehler: ${g.mistakes}</span></span></div>
+    <div class="sgrid${g.done ? " won" : ""}${fresh != null ? " flash" : ""}">${cells}</div>
     ${g.done ? `<div class="sdkwin"><b>Geschafft!</b><span>${SDK_LV[g.lv].label} mit ${g.mistakes} ${g.mistakes === 1 ? "Fehler" : "Fehlern"} gelöst</span><p class="hint" style="margin:6px 0 0">Wähle oben eine Stufe für ein neues Rätsel.</p></div>` : `
     <div class="spad">${pad9}</div>
     <div class="row sdktools"><button type="button" class="btn small${g.notesMode ? " primary" : ""}" data-act="sdknotes">${g.notesMode ? "Notizen an" : "Notizen aus"}</button><button type="button" class="btn small" data-act="sdkerase">Löschen</button></div>`}</div></div>`;
@@ -1266,7 +1275,7 @@ function sdkInput(n) {
   else {
     if (g.val[i] === n) return;
     g.val[i] = n; g.notes[i] = 0;
-    if (n !== g.sol[i]) g.mistakes++;
+    if (n !== g.sol[i]) { g.mistakes++; S.sdkBad = i; }
     else {
       for (const p of SDK_PEERS[i]) g.notes[p] &= ~(1 << n);
       if (g.val.every((v, k) => v === g.sol[k])) {
@@ -1274,9 +1283,84 @@ function sdkInput(n) {
       }
     }
   }
-  sdkSave(); sdkRefresh();
+  sdkSave(); sdkRefresh(); S.sdkBad = null;
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden && S.sdk) sdkSave(); });
+
+
+/* ---------- missions ---------- */
+let mmapObj = null;
+function missionBadge() {
+  const n = (S.missions || []).filter(m => m.to === S.me && !m.done && !m.seen).length;
+  return n ? `<span class="tbadge">${n}</span>` : "";
+}
+function mCard(m, big) {
+  const fromMe = m.from === S.me, isNew = m.to === S.me && !m.done && !m.seen;
+  const appreciate = fromMe ? `${esc(personName(m.to))} macht das für dich` : `${esc(personName(m.from))} wird sich freuen`;
+  return `<${big ? "div" : "a"} class="mcard${m.done ? " done" : ""}${big ? " big" : ""}"${big ? "" : ` href="#m-${esc(m.id)}"`}>
+    ${isNew ? '<span class="mnew">Neue Mission</span>' : m.done ? '<span class="mnew ok">Erfüllt</span>' : ""}
+    <div class="mhead"><span class="mini">${esc(personInitial(m.from))}</span><span class="mtitle">${esc(m.title)}</span></div>
+    <div class="mlove"><b>+&#9829;</b> ${appreciate}</div>
+    ${m.desc ? `<div class="mdesc">${esc(m.desc)}</div>` : ""}
+    ${m.place ? `<div class="mplace">${I.pin} ${esc(m.place)}</div>` : ""}
+  </${big ? "div" : "a"}>`;
+}
+function viewMissions() {
+  if (!S.loaded) return '<p class="muted">Lädt …</p>';
+  const all = (S.missions || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const forMe = all.filter(m => m.to === S.me && !m.done), fromMe = all.filter(m => m.from === S.me && !m.done), done = all.filter(m => m.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const sec = (t, arr, empty) => `<section class="section"><h2>${t}</h2>${arr.length ? `<div class="mlist">${arr.map(m => mCard(m)).join("")}</div>` : `<p class="muted">${empty}</p>`}</section>`;
+  return `<a class="btn primary mbtn" href="#neue-mission">${I.plus} Neue Mission verteilen</a>
+    ${sec("Für dich", forMe, "Gerade keine Missionen für dich.")}
+    ${sec("Von dir verteilt", fromMe, "Du hast gerade keine offenen Missionen verteilt.")}
+    ${done.length ? sec("Erfüllt", done.slice(0, 20), "") : ""}`;
+}
+function viewMissionNew() {
+  const other = otherPerson();
+  return `<a class="back" href="#missionen">${I.left} Alle Missionen</a>
+   <form id="missionform" class="panel" style="display:grid;gap:12px">
+     <h2 style="font-size:22px;margin:0">Neue Mission${other ? " für " + esc(personName(other)) : ""}</h2>
+     <label class="f" for="mi-title">Mission <input id="mi-title" class="in" maxlength="60" placeholder="z. B. Hol meine Reinigung ab" required></label>
+     <label class="f" for="mi-desc">Beschreibung <textarea id="mi-desc" class="in" rows="2" maxlength="200" placeholder="z. B. Bitteeeee"></textarea></label>
+     <label class="f" for="mi-place">Ort <span class="hint">optional, für Karte und Route</span><input id="mi-place" class="in" maxlength="120" placeholder="z. B. Hauptstraße 5, Fürstenfeldbruck"></label>
+     <div class="row"><button class="btn primary" type="submit">Mission verschicken</button><a class="btn ghost" href="#missionen">Abbrechen</a></div>
+   </form>`;
+}
+function viewMission() {
+  const m = (S.missions || []).find(x => x.id === S.route.id);
+  if (!m) return `<a class="back" href="#missionen">${I.left} Alle Missionen</a>` + (S.loaded ? '<p class="muted">Diese Mission gibt es nicht mehr.</p>' : '<p class="muted">Lädt …</p>');
+  if (m.to === S.me && !m.seen) { m.seen = true; saveDateData(m, { seen: true }); }
+  const mine = m.to === S.me;
+  return `<a class="back" href="#missionen">${I.left} Alle Missionen</a>
+    <div class="mstage">${m.lat != null ? '<div id="mmap"></div>' : '<div class="mgrid"></div>'}${mCard(m, true)}</div>
+    ${m.place ? `<div class="row" style="margin-top:14px">${mapsLinks(m.place)}</div>` : ""}
+    <div class="row" style="margin-top:14px">
+      ${!m.done && mine ? `<button class="btn primary" type="button" data-act="mdone">Mission erfüllt</button>` : ""}
+      ${m.done && mine ? `<button class="btn" type="button" data-act="mundo">Doch noch offen</button>` : ""}
+      ${!m.done && !mine ? `<span class="muted">Wartet auf ${esc(personName(m.to))}</span>` : ""}
+      ${m.from === S.me || m.done ? `<button class="btn danger ghost" type="button" data-act="mdel">Löschen</button>` : ""}
+    </div>`;
+}
+async function initMissionMap() {
+  const el = $("#mmap"); if (!el) return;
+  const m = (S.missions || []).find(x => x.id === S.route.id); if (!m || m.lat == null) return;
+  try { await loadLeaflet(); } catch (e) { el.classList.add("mgrid"); return; }
+  if ($("#mmap") !== el) return;
+  if (mmapObj) { mmapObj.remove(); mmapObj = null; }
+  mmapObj = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([m.lat, m.lng], 15);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(mmapObj);
+  const icon = L.divIcon({ className: "mpinw", html: `<div class="mpin"><span>&#9829;</span></div>`, iconSize: [0, 0] });
+  L.marker([m.lat, m.lng], { icon }).addTo(mmapObj);
+  mmapObj.panBy([-70, 60], { animate: false });
+}
+async function geocodePlace(q) {
+  if (!q) return null;
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&countrycodes=de,at,cz,it&q=" + encodeURIComponent(q));
+    const j = await r.json(); if (j && j[0]) return { lat: +j[0].lat, lng: +j[0].lon };
+  } catch (e) {}
+  return geocode(q);
+}
 
 /* ---------- lists ---------- */
 function ideaSeg(active) { return `<div class="seg two"><a href="#ideen" class="${active === "ideas" ? "on" : ""}">Ideen</a><a href="#listen" class="${active === "lists" ? "on" : ""}">Listen</a></div>`; }
@@ -1365,6 +1449,17 @@ document.addEventListener("click", async e => {
     if (g && !g.done && g.val.some((v, k) => v && !g.puz[k]) && !(await confirmBox("Neues Rätsel starten? Das aktuelle geht verloren.", "Neues Rätsel"))) return;
     const el = $("#sdk"); if (el) el.innerHTML = '<p class="muted">Rätsel wird erstellt …</p>';
     setTimeout(() => { S.sdk = sdkGenerate(lv); sdkSave(); sdkRefresh(); }, 30);
+  }
+  else if (act === "mdone" || act === "mundo") {
+    const m = (S.missions || []).find(x => x.id === S.route.id); if (!m) return;
+    const patch = act === "mdone" ? { done: true, doneAt: Date.now() } : { done: false, doneAt: 0 };
+    Object.assign(m, patch); render();
+    if (act === "mdone") { toast("Mission erfüllt! +\u2665"); notify("Mission erfüllt!", myName() + ": " + m.title, "#m-" + m.id); }
+    await saveDateData(m, patch);
+  }
+  else if (act === "mdel") {
+    const m = (S.missions || []).find(x => x.id === S.route.id); if (!m) return;
+    if (await confirmBox(`Mission „${m.title}“ löschen?`, "Löschen")) { if (await run(T("dates").delete().eq("id", m.id))) location.hash = "missionen"; }
   }
   else if (act === "toggleitem") {
     const x = (S.litems || []).find(y => y.id === b.dataset.id); if (!x) return;
@@ -1598,6 +1693,16 @@ document.addEventListener("submit", async e => {
     const v = $("#newq").value.trim(); if (!v) { $("#newq").focus(); return; }
     const d = nextFreeQuestionDate();
     if (await run(T("questions").insert({ id: uid("q"), body: v, for_date: d }))) { $("#newq").value = ""; toast("Deine Frage kommt am " + fmtShort(d) + " dran."); }
+  }
+  if (f.id === "missionform") {
+    const other = otherPerson(); if (!other) { toast("Die andere Person ist noch nicht angemeldet."); return; }
+    const title = $("#mi-title").value.trim().slice(0, 60); if (!title) { $("#mi-title").focus(); return; }
+    const desc = $("#mi-desc").value.trim().slice(0, 200), place = $("#mi-place").value.trim().slice(0, 120);
+    const btn = f.querySelector('button[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = "Wird verschickt …"; }
+    const geo = place && !/^https?:/i.test(place) ? await geocodePlace(place) : null;
+    const id = uid("m"), data = { kind: "mission", title, desc, place, lat: geo ? geo.lat : null, lng: geo ? geo.lng : null, from: S.me, to: other, at: Date.now(), done: false, seen: false };
+    if (await run(T("dates").insert({ id, data }))) { notify("Neue Mission von " + myName(), title + (desc ? " · " + desc : ""), "#m-" + id); location.hash = "missionen"; }
+    else if (btn) { btn.disabled = false; btn.textContent = "Mission verschicken"; }
   }
   if (f.id === "listform") {
     const t = $("#list-title"), v = t.value.trim().slice(0, 60); if (!v) { t.focus(); return; }

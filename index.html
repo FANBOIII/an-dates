@@ -609,13 +609,53 @@ body.sdkpage .sdkspace{height:96px}
 .gnav.prev{left:10px}.gnav.next{right:10px}
 .gal.first .gnav.prev,.gal.last .gnav.next{opacity:0;pointer-events:none}
 body.noscroll{overflow:hidden}
+/* v25 sudoku mistakes */
+.sc.bad{color:#fff;background:#D32F2F;font-weight:700}
+.sc.bad.sel{background:#B71C1C}
+.sc.conf{box-shadow:inset 0 0 0 3px #E53935;color:#C62828}
+.sc.shake{animation:sshake .45s ease-in-out}
+@keyframes sshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.sgrid.flash{animation:sflash .7s ease-out}
+@keyframes sflash{0%{box-shadow:0 0 0 0 rgba(229,57,53,.9)}40%{box-shadow:0 0 0 6px rgba(229,57,53,.55)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
+.sdkbar .pop{display:inline-block;animation:spop .5s ease-out}
+@keyframes spop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.sdkbar .bad{color:#D32F2F;font-weight:700}
+body.dark .sc.bad{background:#C62828;color:#fff}
+body.dark .sc.conf{box-shadow:inset 0 0 0 3px #FF5252;color:#FF8A80}
+/* v26 missions */
+.tabs nav{grid-template-columns:repeat(5,1fr);gap:0}
+.tabs a{font-size:10.5px;position:relative;white-space:nowrap}
+.tabs a svg{width:23px;height:23px}
+.tbadge{position:absolute;top:0;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#E0457B;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;box-sizing:border-box}
+.mbtn{width:100%;justify-content:center;box-sizing:border-box;margin-bottom:4px}
+.mlist{display:grid;gap:12px}
+.mcard{position:relative;display:block;text-decoration:none;color:#fff;background:#2B2A3D;border-top:4px solid #E58AB8;border-radius:4px;padding:16px 16px 14px;box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+.mcard.done{opacity:.6}
+.mnew{position:absolute;top:-4px;right:12px;background:#E58AB8;color:#1F1D2C;font:800 11px/1 "Avenir Next Condensed","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px 4px}
+.mnew.ok{background:#7CD3A1}
+.mhead{display:flex;align-items:center;gap:12px}
+.mini{flex:0 0 auto;width:34px;height:34px;background:#E58AB8;color:#1F1D2C;display:grid;place-items:center;font:800 20px/1 "Avenir Next Condensed","Arial Narrow",sans-serif}
+.mtitle{font:800 22px/1.05 "Avenir Next Condensed","Arial Narrow","Helvetica Neue",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.mlove{margin-top:10px;font-size:15px;color:#EDEAF5}
+.mlove b{color:#F07AAE;font-weight:800;margin-right:2px}
+.mdesc{margin-top:6px;font-size:15px;color:#fff}
+.mplace{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:#C9C5D9;display:flex;align-items:center;gap:6px}
+.mplace svg{width:16px;height:16px}
+.mstage{position:relative;margin:4px -16px 0;min-height:420px;display:flex;align-items:flex-end;padding:0 16px 18px;overflow:hidden;border-radius:0}
+#mmap,.mgrid{position:absolute;inset:0;z-index:0;filter:saturate(.6) hue-rotate(195deg) brightness(.95)}
+.mgrid{background-color:#C3C7DA;background-image:linear-gradient(90deg,rgba(255,255,255,.75) 3px,transparent 3px),linear-gradient(rgba(255,255,255,.75) 3px,transparent 3px),linear-gradient(35deg,transparent 48%,rgba(255,255,255,.9) 48%,rgba(255,255,255,.9) 52%,transparent 52%);background-size:52px 52px,52px 52px,100% 100%;filter:none}
+.mstage .mcard{position:relative;z-index:2;width:100%}
+.mcard.big .mtitle{font-size:27px}
+.mpin{position:relative;left:-22px;top:-52px;width:44px;height:44px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1F1D2C;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);display:grid;place-items:center}
+.mpin span{transform:rotate(45deg);color:#F07AAE;font-size:20px}
+.mstage .leaflet-control-attribution{font-size:9px}
 </style>
 </head>
 <body>
 <div id="app" class="wrap"></div>
 <div id="layer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
